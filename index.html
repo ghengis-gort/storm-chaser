@@ -943,7 +943,7 @@ const snow=(()=>{const N=900,a=[],r=rng(19);for(let i=0;i<N;i++)a.push(r(),r(),r
 function weather(dt){const k=land===3?1:land===2?.16:0;rain.visible=land===3;snow.visible=land===2;if(!k)return;const o=wetU.uPo.value,dx=cam.position.x-T.x,dz=cam.position.z-T.z,l=hypot(dx,dz)||1,g=min(26,6+900/l),wx=(dz/l*.9-dx/l*.4)*g,wz=(-dx/l*.9-dz/l*.4)*g;o.x=(o.x+wx*dt*(land===2?.7:.5))%4600;o.y=(o.y-38*k*dt)%2600;o.z=(o.z+wz*dt*(land===2?.7:.5))%4600;wetU.uPv.value.set(wx*.5,-38,wz*.5).multiplyScalar(.026);wetU.uPs.value=dpr}
 /* headlights: yours and the three nearest */
 function lights(){const L=U.uHd.value;if(!PLACES[land].night){if(L[0].w||L[0].z)L.forEach(v=>v.set(0,0,0,0));return}const on=[P,...[...bots,...mates.values()].filter(c=>c.rig&&!(c.wr>0)&&(!c.id||c.here)).sort((a,c)=>hypot(a.x-P.x,a.z-P.z)-hypot(c.x-P.x,c.z-P.z))];L.forEach((v,i)=>{const c=on[i];if(c)v.set(c.x+sin(c.yaw)*1.5,c.z+cos(c.yaw)*1.5,sin(c.yaw),cos(c.yaw));else v.set(0,0,0,0)})}
-function dress(i){land=i;const p=PLACES[i];for(const k of PAINT)U[k].value.set(...p[k]);hill=p.hill*(game===1||game===2?0:1);U.uHill.value=hill;U.uCrop.value=p.crop;U.uNt.value=p.night;p.dirt.forEach((v,k)=>{DIRT[k]=v;STRAW[k]=p.straw[k]});mesas.visible=i===1;
+function dress(i){land=i;const p=PLACES[i];for(const k of PAINT)U[k].value.set(...p[k]);if(p.night&&(game===1||game===2))for(const k of['uAA','uAB','uSn','uLi'])U[k].value.multiplyScalar(1.65);/* stadium lights */hill=p.hill*(game===1||game===2?0:1);U.uHill.value=hill;U.uCrop.value=p.crop;U.uNt.value=p.night;p.dirt.forEach((v,k)=>{DIRT[k]=v;STRAW[k]=p.straw[k]});mesas.visible=i===1;
  for(const k in TY){const f=SWAP[i][k],id=f?k+i:k;CUT[id]=CUT[id]||f();IM[k].geometry=CUT[id]}}
 
 /* ============ the tornado's route: it goes looking for farms ============ */
@@ -1433,7 +1433,7 @@ function hear(id,d){const m=mate(id);if(!m)return;if('n'in d||!m.rig)face(m,d.n|
  const was=m.here,wasUp=m.up;m.state=d.st==='play'||d.st==='over'?d.st:'menu';m.g=num(d.g,0,4294967295);m.e=num(d.e,0,ROUND+60);m.at=performance.now();
  if(m.state==='play'){m.tx=num(d.x,-9e3,9e3);m.ty=num(d.y,-99,999);m.tz=num(d.z,-9e3,9e3);m.tw=num(d.w,-99,99);m.vx=num(d.u,-99,99);m.vz=num(d.v,-99,99);const a=num(d.a,0,3)|0,f=num(d.f,0,127)|0;m.ice=f&16?1:0;m.tiny=f&32?1:0;m.big=f&64?1:0;m.up=a===2;m.hop=a===1;m.wr=a===3||m.at<m.wrT?1:0;m.vy=num(d.s,-99,99);m.tp=num(d.i,-99,99);m.tr=num(d.j,-99,99);m.un=num(d.p,0,1e6);m.bst=!!(f&1);m.sup=!!(f&2);m.anc=f&4?1:0;m.inv=f&8?1:0}
  if(m.g===seed&&m.state!=='menu')m.bank=num(d.b,0,1e7);
- m.here=racing()&&m.state==='play'&&m.g===seed;
+ m.here=racing()&&m.state==='play'&&m.g===seed;m.tq=num(d.q,0,1)|0;
  if(m.g===seed&&m.state!=='menu'){if(game===2){m.lives=num(d.l,0,9,LIVES);m.out=!m.lives;m.outAt=num(d.o,0,999)}if(game===3){m.gate=num(d.k,0,99);m.done=num(d.z,0,999);m.prog=num(d.h,-999,9999);if(m.done&&!firstDone)firstDone=m.done}
   if(game===1){const q=num(d.q,0,1)|0;if(q!==m.team){m.team=q;if(m.rig)rig(m)}if(m.here)hearBall(id,d.B);if(Array.isArray(d.S)){const a=num(d.S[0],0,99)|0,c=num(d.S[1],0,99)|0;if(a+c>goals&&goalT<=0){score=[a,c];goals=a+c}}}}
  if(m.here&&!was){m.x=m.tx;m.z=m.tz;m.y=m.ty;m.yaw=m.tw;if(!podium.includes(m))podium.push(m);if(bots.length){bots.forEach(unrig);bots=[]}if(mode==='play'&&t>6)say(`${m.name} joined your storm`,'')}
@@ -1617,7 +1617,7 @@ function stage(){const on=arena(),r=rng(seed^0x2f6e2b1);score=[0,0];goals=0;ball
   if(game===2){for(let i=0;i<4;i++){const a=i/4*TAU+r()*.8,d=34+r()*16;put('ramp',HUB.x+cos(a)*d,HUB.z+sin(a)*d,r()*6)}}}
  else if(game===3)layRace(r);
  for(const c of[P,...bots,...mates.values()])Object.assign(c,{team:0,goals:0,lives:LIVES,out:false,outAt:0,gate:0,done:0,prog:0});
- if(game===1){const ids=net?[net.id,...mates.keys()].sort():[];if(net&&t>6){const n=[0,0];for(const m of mates.values())n[m.team|0]++;P.team=n[1]<n[0]?1:0}else P.team=net?ids.indexOf(net.id)&1:0;if(net)ids.forEach((id,i)=>{const m=mates.get(id);if(m&&t<=6)m.team=i&1});bots.forEach((c,i)=>c.team=i?1:0);for(const m of mates.values())if(m.rig)rig(m)}}
+ if(game===1){const ids=net?[net.id,...mates.keys()].sort():[];if(net&&t>6){const n=[0,0];for(const m of mates.values()){m.team=m.tq|0;n[m.team]++}P.team=n[1]<n[0]?1:0}else P.team=net?ids.indexOf(net.id)&1:0;if(net)ids.forEach((id,i)=>{const m=mates.get(id);if(m&&t<=6)m.team=i&1});bots.forEach((c,i)=>c.team=i?1:0);for(const m of mates.values())if(m.rig)rig(m)}}
 /* a racecourse along the roads: straight on, left or right at every crossing, never the same place twice */
 function layRace(r){const D=[[1,0],[0,1],[-1,0],[0,-1]];let best=[];for(let k=0;k<60&&best.length<19;k++){let i=floor(r()*7)-3,j=floor(r()*7)-3,d=floor(r()*4);const L=[[i,j]],seen=new Set([i+','+j]);while(L.length<19){const o=[d,d,(d+1)&3,(d+3)&3].filter(q=>{const a=i+D[q][0],c=j+D[q][1];return abs(a)<=5&&abs(c)<=5&&!seen.has(a+','+c)});if(!o.length)break;d=L.length<3?(o.includes(d)?d:o[0]):o[floor(r()*o.length)];i+=D[d][0];j+=D[d][1];seen.add(i+','+j);L.push([i,j])}if(L.length>best.length)best=L}
  course=best.map(([i,j])=>[i*CELL,j*CELL]);const raw=[];for(let i=0;i<course.length-1;i++){const a=course[max(0,i-1)],c=course[i],d=course[i+1],e=course[min(course.length-1,i+2)];for(let k=0;k<30;k++){const u=k/30,f=q=>lerp(lerp(c[q],d[q],u),.5*(2*c[q]+(d[q]-a[q])*u+(2*a[q]-5*c[q]+4*d[q]-e[q])*u*u+(3*c[q]-a[q]-3*d[q]+e[q])*u*u*u),.5);raw.push([f(0),f(1)])}}
@@ -1841,7 +1841,7 @@ const wanted=()=>{if(!net||iHost())return[choice.game,choice.land];const a=(net.
 function pickUI(){$('picker').classList.toggle('no',!!net&&!iHost());showPick(...wanted());if(mode==='menu'&&!inGarage&&land!==view())menu()}
 onPick=()=>{sfx.on();sfx.clank();if(net)net.update({x:packed()});pickUI()};
 addEventListener('keydown',e=>{if(mode!=='menu'||/INPUT/.test(e.target.tagName))return;if(inGarage){if(e.code==='ArrowLeft')$('gP').click();if(e.code==='ArrowRight')$('gX').click();if(e.code==='Escape')garage(false)}
- typed=(typed+e.key.toLowerCase()).slice(-3);if(typed==='moo'&&!career.all){career.all=true;store.set('career',career);sfx.on();sfx.moo();set($('friends'),'Moo. Everything in the garage is unlocked.');garageUI()}});
+ typed=(typed+e.key.toLowerCase()).slice(-3);if(typed==='cow'&&!career.all){career.all=true;store.set('career',career);sfx.on();sfx.moo();set($('friends'),'Moo. Everything in the garage is unlocked.');garageUI()}});
 /* after a game: bank what you earned and see what it opened up */
 function earn(won){const had=CARS.map((c,i)=>gotCar(i)),hats=HATS.map((h,i)=>gotHat(i)),got=round(P.bank);career.pts+=got;career.wrecks+=P.wrecks;career.gust=max(career.gust,round(P.gust));career.far=max(career.far,round(P.far*3.28084));career.cows+=P.cows;career.games++;if(won){career.wins++;if(game===1)career.ball++}store.set('career',career);
  const fresh=[...CARS.filter((c,i)=>!had[i]&&gotCar(i)).map(c=>c.n),...HATS.filter((h,i)=>!hats[i]&&gotHat(i)).map(h=>h[0])],next=CARS.find((c,i)=>!gotCar(i)),el=$('ovU');el.hidden=!fresh.length&&!next;el.className='sign '+(fresh.length?'o':'w');
