@@ -11,7 +11,7 @@
      room.update({n, c})     change what the others see about you.
      room.leave()
    on.status(s)              'connecting' 'live' 'reconnecting' 'failed' 'full'
-   on.members(list)          everyone here, you included: {id, n, c, v, me, host}
+   on.members(list)          everyone here, you included: {id, n, c, v, x, me, host}
    on.state(id, obj)         someone's latest state
    on.event(id, name, data)  someone's one-off                                                              */
 window.Rooms = (() => {
@@ -157,7 +157,7 @@ window.Rooms = (() => {
       const d = (metas && metas[metas.length - 1]) || {}, fresh = !members.has(k);
       if (fresh && members.size >= MAX - 1) return;
       doubts.delete(k);
-      members.set(k, { id: k, n: typeof d.n === 'string' ? d.n.slice(0, 12) : '', c: Number.isFinite(d.c) ? d.c : 0, v: Number.isFinite(d.v) ? d.v : 0, h: d.h ? 1 : 0, j: Number.isFinite(d.j) ? d.j : Infinity });
+      members.set(k, { id: k, n: typeof d.n === 'string' ? d.n.slice(0, 12) : '', c: Number.isFinite(d.c) ? d.c : 0, v: Number.isFinite(d.v) ? d.v : 0, x: typeof d.x === 'string' ? d.x.slice(0, 24) : '', h: d.h ? 1 : 0, j: Number.isFinite(d.j) ? d.j : Infinity });
       if (fresh && direct && typeof RTCPeerConnection === 'function' && id < k) offer(k, 0);
     }
     function doubt(k) { if (members.has(k) && !doubts.has(k)) doubts.set(k, clock()); }
@@ -174,10 +174,10 @@ window.Rooms = (() => {
       }
       if (gone) changed();
     }, 600);
-    const self = () => ({ id, n: me.n, c: me.c, v: me.v || 0, h: host ? 1 : 0, j: born });
+    const self = () => ({ id, n: me.n, c: me.c, v: me.v || 0, x: me.x || '', h: host ? 1 : 0, j: born });
     // The host is whoever made the room. If they leave, it's whoever has been here longest.
     const line = () => [self(), ...members.values()].sort((a, b) => b.h - a.h || a.j - b.j || (a.id < b.id ? -1 : 1));
-    const list = () => line().map((m, i) => ({ id: m.id, n: m.n, c: m.c, v: m.v, me: m.id === id, host: i === 0 }));
+    const list = () => line().map((m, i) => ({ id: m.id, n: m.n, c: m.c, v: m.v, x: m.x, me: m.id === id, host: i === 0 }));
     const changed = () => tell('members', list());
 
     /* ---- direct connections ---- */

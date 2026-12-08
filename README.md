@@ -1,8 +1,23 @@
 # Storm Chaser
 
-Get as close to the tornado as you dare, then get out before it takes your truck, and fight the other chasers for their points on the way. Play solo, or make a room for up to eight people.
+Tornadoes, trucks and bad decisions. Play solo, or make a room for up to eight people.
 
 **Play:** https://ghengis-gort.github.io/storm-chaser/
+
+## Games
+
+| Game | How it works |
+| --- | --- |
+| Chase | Film the tornado for points and drive back out to save them. Hit other trucks to steal theirs. Drop probes in the storm's path for more. |
+| Storm Ball | Car soccer in the eye of the storm. |
+| Eyewall | Everyone's trapped in the eye, and it's closing. Three lives each. Last one left wins. |
+| Outrun | A race through the gates with an EF4 chasing you. |
+
+Whoever makes the room picks the game and the place: wheat country, desert, snow or night.
+
+## Garage
+
+Eleven vehicles. Each one drives differently and is good at something. Points from every game unlock more of them. Roof toppers come from doing things, like winning at Storm Ball or getting thrown 500 feet.
 
 ## Controls
 
@@ -12,31 +27,35 @@ Get as close to the tornado as you dare, then get out before it takes your truck
 | Space or right click | Jump. Press it again in the air to flip whichever way you're holding, or to jump higher if you aren't holding anything |
 | Shift or left click | Boost. In the air, hold S to lift the nose and boost to fly |
 | E | Use your ability |
+| F | Drop a probe (in Chase) |
 | Q | Drift. In the air, hold it and steer to roll |
-| C | Storm cam, which keeps the tornado in view |
-| M, P | Sound, pause |
+| C | Storm cam, or ball cam in Storm Ball |
+| H, 1 to 4 | Horn, quick chat |
+| M, N, P | Sound, music, pause |
 
-## Fighting
+## Abilities
 
-Go fast enough for the speed sign to turn orange and you wreck whoever you ram. An ability charges up every nine seconds, or faster while you're filming:
+One charges up every few seconds. Going fast enough to turn the speed sign orange also lets you wreck whoever you ram.
 
 | Ability | What it does |
 | --- | --- |
 | Cow cannon | Fires a cow |
+| Firework | Chases the closest truck ahead |
 | Thunderclap | Blasts everyone near you |
-| Tow cable | Drags the closest truck toward you |
+| Tow cable | Drags the closest truck toward you. In Storm Ball, it grabs the ball |
 | Dust devil | Chases the closest truck and throws it |
-| Lightning | Strikes whoever has the most points, after a second's warning |
+| Lightning | Strikes whoever's ahead, after a second's warning |
+| Mud pit | Drops behind you and spins out whoever hits it |
+| Cold front | Freezes everyone in front of you |
+| Shrink ray | Shrinks the closest truck |
+| Super-size | Makes you huge |
+| Jet stream | Free boost |
 | Swap places | Trades spots with the closest truck |
-| Storm anchor | Wind and hits can't move you for six seconds |
-
-Hitting somebody steals part of the points they haven't saved. If the tornado picks them up within six seconds of your hit, you get 300.
+| Storm anchor | Wind and hits can't move you |
 
 ## The storm
 
-Wind speeds follow the real EF scale. Each storm touches down weak, builds to its own peak somewhere from EF2 to EF5, then starts to fade. The rings on the ground are where the wind crosses 65, 86, 111, 136, 166 and 201 mph.
-
-What the wind does to a truck depends on how strong it is right where the truck is:
+Wind speeds follow the real EF scale. Each storm touches down weak, builds to its own peak somewhere from EF2 to EF5, then starts to fade. What the wind does to a truck depends on how strong it is right where the truck is:
 
 | Wind | What it does |
 | --- | --- |
@@ -46,13 +65,13 @@ What the wind does to a truck depends on how strong it is right where the truck 
 | EF4 | Picks it up, 30 to 150 feet |
 | EF5 | Takes it up as high as 300 feet and throws it about 1,000 |
 
-Wind hits hardest side-on. Point your nose into it, or drive along with it, and you can hold on in wind that would roll you otherwise.
+Wind hits hardest side-on. Point your nose into it, or drive along with it, and you can hold on in wind that would roll you otherwise. Heavier vehicles hold on longer.
 
 ## What's in here
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The whole game. The numbers worth tweaking are at the top of the script. |
+| `index.html` | The whole game. The numbers worth tweaking, including every vehicle, are at the top of the script. |
 | `rooms.js` | Online rooms with codes. It works in other games too: copy the file and change `PREFIX`. |
 | `three.min.js` | Three.js r128, the 3D library (MIT license). |
 
