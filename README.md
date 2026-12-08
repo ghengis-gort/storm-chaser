@@ -36,7 +36,17 @@ Hitting somebody steals part of the points they haven't saved. If the tornado pi
 
 Wind speeds follow the real EF scale. Each storm touches down weak, builds to its own peak somewhere from EF2 to EF5, then starts to fade. The rings on the ground are where the wind crosses 65, 86, 111, 136, 166 and 201 mph.
 
-Wind hits hardest side-on. Point your nose into it, or drive along with it, and you can hold on in wind that would roll you otherwise. Below about EF3 it can't lift a truck that's on the ground.
+What the wind does to a truck depends on how strong it is right where the truck is:
+
+| Wind | What it does |
+| --- | --- |
+| EF0, EF1 | Shoves it around |
+| EF2 | Rolls it over |
+| EF3 | Throws it along the ground, a few feet up |
+| EF4 | Picks it up, 30 to 150 feet |
+| EF5 | Takes it up as high as 300 feet and throws it about 1,000 |
+
+Wind hits hardest side-on. Point your nose into it, or drive along with it, and you can hold on in wind that would roll you otherwise.
 
 ## What's in here
 

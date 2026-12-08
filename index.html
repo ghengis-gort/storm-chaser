@@ -358,6 +358,7 @@ const TOP=[37,34,28];                              // truck top speed on pavemen
 const GRIP=[7,4.4,3.5];                            // how hard the tyres hold on each
 const GRAV=18,JUMP=8.6,FLIP=11.5;                  // gravity, jump, and the shove a flip gives you
 const SONIC=40;                                    // go this fast (m/s) and ramming somebody wrecks them
+const HOLD=[146,114,108];                          // the wind (mph) it takes to move you: nose-on, side-on, off the ground
 const CHARGE=9;                                    // seconds to charge an ability
 const COLS=['#d9342b','#f08a1d','#2f74c9','#3d8f57','#f1efe6','#33393d'];
 const COLOR_NAMES=['Red','Orange','Blue','Green','White','Black'];
@@ -822,7 +823,7 @@ const armorG=(()=>{const m=b();for(const s of[-1,1]){m.box(.14,.95,5.5,s*1.2,.5,
 const chaser=(name,col,kind)=>({name,col,kind,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,om:0,st:0,gy:0,grd:true,air:0,p:0,r:0,ln:0,dp:0,sp:0,bank:0,un:0,clr:0,m:0,e:-1,d:999,w:0,gust:0,boost:.5,bst:false,sup:false,inv:0,hurt:0,fl:null,q:new X.Quaternion(),take:0,launch:0,cows:0,far:0,wrecks:0,rig:null,
  pa:0,ex:0,ez:0,sx:0,sz:0,jt:-1,jh:false,can:false,flip:0,fx:0,fz:0,flung:null,   // in the air: nose angle, extra flips and rolls, jump timer
  stun:0,safe:0,anc:0,wr:0,ab:'',abT:5,lastAb:'',hitBy:'',hitT:-99,               // fighting
- lam:0,lamT:0,side:0,                                                           // how close the wind is to lifting you
+ lam:0,lamT:0,side:0,lean:1,grace:0,                                                           // how close the wind is to lifting you
  mode:'in',greed:300,dare:80,nerve:.5,turn:1,stuck:0,rev:0});
 function rig(c){unrig(c);const g=new X.Group(),body=new X.Mesh(MODEL.truck(c.kind,c.col),flat),arm=new X.Mesh(armorG,flat),wh=[];arm.visible=false;g.add(body);g.add(arm);for(const[x,z]of[[.93,1.72],[-.93,1.72],[.93,-1.66],[-.93,-1.66]]){const w=new X.Mesh(wheelG,flat);w.position.set(x,.48,z);w.rotation.order='YXZ';g.add(w);wh.push(w)}
  const sh=new X.Mesh(flatPlane(4,7.6),shadowMat);sh.renderOrder=2;scene.add(sh);scene.add(g);c.rig={g,body,wh,sh,arm};
@@ -834,7 +835,7 @@ const flatten=a=>round(a/TAU)*TAU,thump=(c,v)=>{for(let q=0;q<5;q++)puff(c.x+rnd
 /* wheels leave the ground: by jumping, off a ramp, or because somebody hit you */
 function leave(c,jumped){c.grd=false;c.air=.08;c.jt=jumped?0:-1;c.can=true;c.flip=0;c.pa=-c.p;c.ex=0;c.ez=c.r}
 function drive(c,i,dt){
- c.inv=max(0,c.inv-dt);c.safe=max(0,c.safe-dt);c.anc=max(0,c.anc-dt);c.hurt=max(0,c.hurt-dt);
+ c.inv=max(0,c.inv-dt);c.safe=max(0,c.safe-dt);c.anc=max(0,c.anc-dt);c.hurt=max(0,c.hurt-dt);c.grace=max(0,c.grace-dt);
  if(c.stun>0){c.stun-=dt;i=DAZED}
  const s=sin(c.yaw),k=cos(c.yaw),wind=mode==='play'?blow(c.x,c.z):CALM,tap=i.jump&&!c.jh;c.jh=i.jump;
  let vf=c.vx*s+c.vz*k,vl=c.vx*k-c.vz*s;
@@ -868,17 +869,19 @@ function drive(c,i,dt){
   c.vf=vf;c.vl=0;c.ln*=1-dt*4;c.dp*=1-dt*4;c.sp+=vf*dt/.48;const v=hypot(c.vx,c.vz);if(v>58){c.vx*=58/v;c.vz*=58/v}
  }
  /* what the wind does to you depends on how fast it hits you and which way you're facing.
-    Nose into it, or running with it, you can hold on. Side-on, it slides you, then rolls you, then takes you. */
+    Nose into it, or running with it, you can hold on. Side-on, it shoves you, and then it beats you: see overpower. */
  c.lam=0;
- if(wind.v>1&&c.anc<=0){const rx=wind.x-c.vx,rz=wind.z-c.vz,rs=hypot(rx,rz)||1;c.side=abs(rx*k-rz*s)/rs;
+ if(wind.v>1&&c.anc<=0){const rx=wind.x-c.vx,rz=wind.z-c.vz,rs=hypot(rx,rz)||1,lat=rx*k-rz*s;c.side=abs(lat)/rs;c.lean=lat>0?-1:1;
   const a=rs*(c.grd?lerp(.00062,.0023,c.side**2):.0026)*smooth(8,26,wind.v)*(c.inv>0?.25:1)*dt;c.vx+=rx*a;c.vz+=rz*a;
-  const core=smooth(1.35,.85,wind.r/(T.R*1.05));c.lam=(rs/lerp(104,76,c.side))**2*smooth(50,95,wind.mph)+core*(T.mph/MPH*.45/58)**2+(!c.grd&&core>.1&&T.mph>122?1:0)}else c.side=0;
- c.lamT=c.lam>1?c.lamT+dt:max(0,c.lamT-dt*2);if(c.lamT>.3&&c.inv<=0&&mode==='play'){c.lamT=0;return grab(c)}
+  if(!c.grd)c.vy+=GRAV*dt*.6*smooth(110,190,wind.mph)*(c.inv>0?.4:1);          // off the ground, the updraft takes some of your weight
+  /* driving into it fast makes it worse, running with it helps */
+  c.lam=wind.mph*(1+.14*clamp(-(wind.x*c.vx+wind.z*c.vz)/(wind.v*55),-1,1))/(c.grd?lerp(HOLD[0],HOLD[1],c.side**2):HOLD[2])}else c.side=0;
+ c.lamT=c.lam>1?c.lamT+dt:max(0,c.lamT-dt*2);if(c.lamT>.3&&c.inv<=0&&mode==='play'&&(c.grace<=0||wind.mph>=166)){c.lamT=0;return overpower(c,wind)}
  c.x+=c.vx*dt;c.z+=c.vz*dt;
  /* up and down */
  const gy=G(c.x,c.z);c.vy-=GRAV*dt;c.y+=c.vy*dt;
  if(c.y<=gy+.015){const drop=-c.vy;
-  if(!c.grd&&(abs(adiff(c.ex,0))>1.25||abs(adiff(c.ez,0))>1.25)){c.y=gy+.02;c.vy=min(6,max(0,drop)*.3+2.2);c.vx*=.74;c.vz*=.74;c.sx*=.4;c.sz*=.4;thump(c,drop+6)} // landed on your roof: bounce
+  if(!c.grd&&(abs(adiff(c.ex,0))>1.25||abs(adiff(c.ez,0))>1.25)){c.y=gy+.02;c.vy=min(6,max(0,drop)*.3+2.2);c.vx*=.74;c.vz*=.74;c.sx*=.6;c.sz*=.75;thump(c,drop+6)} // landed on your roof: bounce
   else{if(!c.grd){c.p=adiff(c.p,0);c.r=adiff(c.r,0);if(drop>5)thump(c,drop);if(c.jt<0&&c.air>.6&&!c.flung){c.boost=min(1,c.boost+.4);if(c===P&&mode==='play'&&c.safe<=0)say('Big air! Boost refilled','',1.5)}
     if(c.flung){const D=hypot(c.x-c.flung.x,c.z-c.flung.z);c.far=max(c.far,D);c.flung=null;if(c===P)say(`You flew ${feet(D)}`,'y',2.4)}}
    c.vy=clamp((gy-c.gy)/dt,-22,22);c.y=gy;c.grd=true;c.air=0}}
@@ -894,14 +897,21 @@ function trail(c,dt){const s=sin(c.yaw),k=cos(c.yaw),v=hypot(c.vx,c.vz),sf=c.sf,
  if(c.grd&&v>8&&random()<dt*(sf?24:abs(c.vl||0)>4?22:0)){const q=random()<.5?1:-1;puff(c.x-s*2.2+k*q,c.y+.35,c.z-k*2.2-s*q,c.vx*.15,rnd(.5,1.6),c.vz*.15,sf?rnd(1.1,2):1.2,rnd(.7,1.3),sf===2?STRAW:sf?DIRT:SMOKE,sf?.42:.3)}
  if(c.bst&&random()<dt*46)puff(c.x-s*2.9*h,c.y+.7-up*2.9,c.z-k*2.9*h,-s*5+c.vx*.4,.4-up*4,-k*5+c.vz*.4,.75,.35,[1.35,.75,.22],.85);
  if(c.sup&&random()<dt*70){const q=random()<.5?.9:-.9;puff(c.x-s*2.6+k*q,c.y+.6,c.z-k*2.6-s*q,0,0,0,.42,.55,[1.3,1.25,1.1],.75)}}
-function grab(c){ // the tornado takes a truck
- c.fl={t:0,a:atan2(c.z-T.z,c.x-T.x),r:hypot(c.x-T.x,c.z-T.z),x0:c.x,z0:c.z,ax:new X.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),w:rnd(3,5)};
+/* The wind has beaten the truck's weight. What happens next depends on how strong it is right where you are: an EF2 rolls you over,
+   an EF3 throws you, an EF4 picks you up, and an EF5 takes you to the clouds. Anything weaker can only shove you. */
+function overpower(c,w){if(w.mph>=166)return grab(c,clamp((T.mph-166)/44,0,1));
+ const f=clamp((w.mph-108)/58,0,1),big=w.mph>=136,l=hypot(w.x,w.z)||1,lost=c.un*lerp(.2,.6,f),go=lerp(4,15,f);
+ c.vx=c.vx*.5+w.x/l*go;c.vz=c.vz*.5+w.z/l*go;if(c.grd)leave(c,false);c.vy=big?lerp(6.5,10.5,(w.mph-136)/30):lerp(2.2,4,f*2);c.y+=.04;c.stun=c.safe=lerp(.8,1.6,f);c.grace=c.stun+2;c.sz=c.lean*lerp(5.5,8,f);c.sx=rnd(-1,1)*lerp(.4,3.5,f);c.un-=lost;c.clr=0;
+ if(c===P){say(`${big?'Thrown':'Rolled'}!${lost>=5?` Lost ${fmt(lost)}`:''}`,'bad',2.4);shake=max(shake,lerp(.6,1,f));sfx.thud(lerp(.6,1,f))}
+ if(big&&now-c.hitT<6)fed(c)}
+function grab(c,p=1){ // the tornado takes a truck. p: 0 for the weakest wind that can, 1 for the strongest
+ c.fl={p,t:0,a:atan2(c.z-T.z,c.x-T.x),r:hypot(c.x-T.x,c.z-T.z),x0:c.x,z0:c.z,ax:new X.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),w:rnd(3,5)};
  if(c.rig)c.q.copy(c.rig.g.quaternion);c.launch++;const lost=c.un;c.un=0;c.m=0;c.clr=0;c.bst=c.sup=false;c.flung=null;
  if(c===P){say(lost>1?`Picked up! Lost ${fmt(lost)}`:'Picked up!','bad',3);sfx.grab();shake=1.2}else say(`${c.name} got picked up`,'y');
  if(now-c.hitT<6)fed(c)}
-function soar(c,dt){const f=c.fl,v=T.mph/MPH;f.t+=dt;f.a-=dt*clamp(v*.75/max(f.r,14),1,3.2);f.r+=(T.R*.8+8+f.t*5-f.r)*dt*2.4;c.y+=dt*(8+f.t*17);c.x=T.x+cos(f.a)*f.r;c.z=T.z+sin(f.a)*f.r;Q4.setFromAxisAngle(f.ax,f.w*dt);c.q.premultiply(Q4);
+function soar(c,dt){const f=c.fl,p=f.p,v=T.mph/MPH,D=lerp(.9,2.7,p);f.t+=dt;f.a-=dt*clamp(v*.75/max(f.r,14),1,3.2);f.r+=(T.R*.8+8+f.t*5-f.r)*dt*2.4;c.y+=dt*lerp(9,8+f.t*17,p);c.x=T.x+cos(f.a)*f.r;c.z=T.z+sin(f.a)*f.r;Q4.setFromAxisAngle(f.ax,f.w*dt);c.q.premultiply(Q4);
  /* it throws you out, and from there you can steer, boost and try to land it */
- if(f.t>2.5){const o=26+v*.05,q=18+v*.18;c.vx=sin(f.a)*q+cos(f.a)*o;c.vz=-cos(f.a)*q+sin(f.a)*o;c.vy=11;c.yaw=atan2(c.vx,c.vz);c.p=c.r=0;c.fl=null;leave(c,false);c.air=1;c.ex=rnd(-2.5,2.5);c.ez=rnd(-2.5,2.5);c.sx=rnd(-5,5);c.sz=rnd(-5,5);c.stun=.5;c.inv=2.6;c.boost=max(c.boost,.6);c.flung={x:f.x0,z:f.z0};c.om=0;if(c===P)camYaw=c.yaw}}
+ if(f.t>D){const k=lerp(.55,1,p),o=(26+v*.05)*k,q=(18+v*.18)*k;c.vx=sin(f.a)*q+cos(f.a)*o;c.vz=-cos(f.a)*q+sin(f.a)*o;c.vy=lerp(4,11,p);c.yaw=atan2(c.vx,c.vz);c.p=c.r=0;c.fl=null;leave(c,false);c.air=1;c.ex=rnd(-2.5,2.5);c.ez=rnd(-2.5,2.5);c.sx=rnd(-5,5);c.sz=rnd(-5,5);c.stun=.5;c.inv=2.6;c.boost=max(c.boost,.6);c.flung={x:f.x0,z:f.z0};c.om=0;if(c===P)camYaw=c.yaw}}
 function saveUp(c){if(c.un<=0)return;c.take=max(c.take,c.un);c.bank+=c.un;if(c===P){say(`Saved ${fmt(c.un)}`,'',1.8);sfx.save();$('score').classList.remove('pop');void $('score').offsetWidth;$('score').classList.add('pop')}c.un=0;c.clr=0}
 /* points: the stronger the wind you're standing in, the faster they climb */
 function film(c,dt){const r=hypot(c.x-T.x,c.z-T.z);c.d=r-T.R;c.w=r<T.R*1.05?T.mph:windMph(r);if(c.fl||c.wr>0){c.m=0;c.e=-1;return}
@@ -914,13 +924,13 @@ function roadSpot(lo,hi){let o=null;for(let n=0;n<60;n++){const ax=random()<.5,g
 function respawn(c){const lo=ringAt(65)+50,o=roadSpot(lo,lo+110);Object.assign(c,{x:o.x,z:o.z,vx:0,vy:0,vz:0,om:0,p:0,r:0,wr:0,fl:null,flung:null,stun:0,grd:true,air:0,inv:2.5,boost:max(c.boost,.4)});c.y=c.gy=G(c.x,c.z);c.yaw=atan2(T.x-c.x,T.z-c.z);if(c===P){camYaw=P.yaw;placeCam(1,true)}}
 /* rivals: go in, get greedy, run away */
 function brain(c,dt){const dx=T.x-c.x,dz=T.z-c.z,ds=hypot(dx,dz)||1;let tx,tz;
- if(c.mode==='in'){if(c.un>c.greed||c.lam>.75+c.nerve*.35)c.mode='out';const L=clamp(ds/30,0,4),px=T.x+T.vx*L,pz=T.z+T.vz*L,a=atan2(c.z-pz,c.x-px)-.5*c.turn,R=max(T.R*.9+7,ringAt(min(c.dare,T.mph*.96)));tx=px+cos(a)*R;tz=pz+sin(a)*R}
+ if(c.mode==='in'){if(c.un>c.greed||c.lam>.86+c.nerve*.16)c.mode='out';const L=clamp(ds/30,0,4),px=T.x+T.vx*L,pz=T.z+T.vz*L,a=atan2(c.z-pz,c.x-px)-.5*c.turn,R=max(T.R*.9+7,ringAt(min(c.dare,T.mph*.96)));tx=px+cos(a)*R;tz=pz+sin(a)*R}
  else{tx=c.x-dx/ds*200+T.vz*c.turn*6;tz=c.z-dz/ds*200-T.vx*c.turn*6;if(ds>max(ringAt(65),T.R+20)+16&&c.un<=0){c.mode='in';c.greed=rnd(140,760)*(1+T.ef*.3);c.dare=rnd(66,86+c.nerve*115);if(random()<.1+c.nerve*.2){c.dare+=40;c.greed*=2}c.turn=random()<.75?1:-1}}
  const e=adiff(atan2(tx-c.x,tz-c.z),c.yaw),sp=hypot(c.vx,c.vz);
  if(sp<2.5&&mode==='play')c.stuck+=dt;else c.stuck=max(0,c.stuck-dt*2);if(c.stuck>1.4){c.rev=1.1;c.stuck=0}
  if(c.rev>0){c.rev-=dt;return{steer:.8,gas:0,brake:1,hand:false,boost:false,jump:false}}
  let sw=0;for(const o of[P,...bots])if(o!==c&&!o.fl){const ox=o.x-c.x,oz=o.z-c.z,l=hypot(ox,oz);if(l<11){const q=adiff(atan2(ox,oz),c.yaw);if(abs(q)<1.7)sw-=(q>0?1:-1)*(1-l/11)*1.6}}
- const there=c.mode==='in'&&hypot(tx-c.x,tz-c.z)<9;return{steer:clamp(e*2.4+sw,-1,1),gas:c.grd?there?.45:abs(e)>2.2?.5:1:0,brake:0,hand:c.grd&&abs(e)>1.5&&sp>14,boost:c.mode==='out'&&c.lam>.35,jump:false}}
+ const there=c.mode==='in'&&hypot(tx-c.x,tz-c.z)<9;return{steer:clamp(e*2.4+sw,-1,1),gas:c.grd?there?.45:abs(e)>2.2?.5:1:0,brake:0,hand:c.grd&&abs(e)>1.5&&sp>14,boost:c.mode==='out'&&c.lam>.55,jump:false}}
 /* trucks hitting trucks: a shove, or at full speed a wreck */
 function bumpTrucks(){const all=[P,...bots,...mates.values()].filter(c=>c.rig&&!c.fl&&!(c.wr>0)&&(!c.id||c.here));
  for(let i=0;i<all.length&&!all[i].id;i++)for(let j=i+1;j<all.length;j++){const a=all[i],c=all[j];if(a.wr>0||c.wr>0)continue;const dx=c.x-a.x,dz=c.z-a.z,l=hypot(dx,dz);if(l>3.3||l<.01||abs(a.y-c.y)>2.2)continue;
@@ -935,9 +945,9 @@ function pose(c,dt){const g=c.rig.g,sh=c.rig.sh,gy=G(c.x,c.z),up=c.y-gy;
  if(c.wr>0){g.visible=sh.visible=false;return}
  if(c.fl){g.quaternion.copy(c.q)}else{
   if(c.grd){const s=sin(c.yaw),k=cos(c.yaw),pt=-atan2(G(c.x+s*1.7,c.z+k*1.7)-G(c.x-s*1.7,c.z-k*1.7),3.4),rl=atan2(G(c.x+k,c.z-s)-G(c.x-k,c.z+s),2);c.p+=(pt-c.p)*min(1,dt*13);c.r+=(rl-c.r)*min(1,dt*13)}
-  const bz=c.grd&&c.sf===2?hypot(c.vx,c.vz)/28:0,tip=c.grd&&c.lam>.55?sin(now*23)*.05*(c.lam-.4):0;g.rotation.set(c.p,c.yaw,c.r+tip,'YXZ');c.rig.body.rotation.set(c.dp+sin(c.sp*.9)*.012*bz,0,c.ln+sin(c.sp*.7+1)*.014*bz);c.rig.body.position.y=abs(sin(c.sp*.8))*.06*bz}
+  const bz=c.grd&&c.sf===2?hypot(c.vx,c.vz)/28:0,tip=c.grd&&c.lam>.6?c.lean*c.side*smooth(.78,1.03,c.lam)*.32+sin(now*23)*.04*(c.lam-.5):0;g.rotation.set(c.p,c.yaw,c.r+tip,'YXZ');c.rig.body.rotation.set(c.dp+sin(c.sp*.9)*.012*bz,0,c.ln+sin(c.sp*.7+1)*.014*bz);c.rig.body.position.y=abs(sin(c.sp*.8))*.06*bz}
  /* off the ground it spins round its middle, not its wheels */
- if(c.fl||!c.grd){V3.set(0,.9,0).applyQuaternion(g.quaternion);g.position.set(c.x-V3.x,c.y+.9-V3.y,c.z-V3.z)}else g.position.set(c.x,c.y,c.z);
+ if(c.fl||!c.grd){V3.set(0,.9,0).applyQuaternion(g.quaternion);g.position.set(c.x-V3.x,c.y+.9-V3.y,c.z-V3.z)}else g.position.set(c.x,c.y+abs(c.grd&&c.lam>.78?c.side*smooth(.78,1.03,c.lam)*.3:0),c.z);
  g.visible=(c.inv<=0||mode!=='play'||floor((c.id?now:c.inv)*9)%2===0)&&(c===P||hypot(c.x-cam.position.x,c.z-cam.position.z)>5.5);c.rig.arm.visible=c.anc>0;
  c.rig.wh.forEach((w,i)=>{w.rotation.x=c.sp;w.rotation.y=i<2?c.st*.5:0});
  sh.position.set(c.x,gy+.09,c.z);sh.rotation.set(-atan2(H(c.x,c.z+2)-H(c.x,c.z-2),4),0,atan2(H(c.x+2,c.z)-H(c.x-2,c.z),4));sh.rotateY(c.yaw);const q=1/(1+up*.06);sh.scale.set(q,1,q);sh.visible=up<40}
@@ -1003,7 +1013,7 @@ function onFx(id,d){const n=(v,q=9e3)=>num(v,-q,q);switch(d.k){
 function onHit(id,d){if(mode!=='play')return;const n=(v,q)=>num(v,-q,q);suffer(P,{k:String(d.k),o:id,vx:n(d.vx,40),vz:n(d.vz,40),vy:n(d.vy,20),st:num(d.st,0,2),fr:num(d.fr,0,.5),x:n(d.x,9e3),y:n(d.y,999),z:n(d.z,9e3),w:n(d.w,99)})}
 function onGot(id,d){const m=mates.get(id),g=num(d.p,0,20000);P.un+=g;if(d.w!=='hit')P.wrecks++;say(d.w==='fed'?`You fed ${m?m.name:'them'} to the tornado +300`:`You ${d.w==='wrecked'?'wrecked':'hit'} ${m?m.name:'them'} +${fmt(g)}`,'y',2.2);sfx.got()}
 /* rivals fire when they've got a decent shot */
-function botUse(c,dt){charge(c,dt*.5);if(!c.ab||c.fl||c.wr>0||random()>dt*1.1)return;const n=foes(c).map(o=>({d:hypot(o.x-c.x,o.z-c.z),a:abs(adiff(atan2(o.x-c.x,o.z-c.z),c.yaw))})).sort((p,q)=>p.d-q.d)[0];if(!n)return;if({cow:n.d<60&&n.a<.35,clap:n.d<20,cable:n.d<50,devil:n.d<80&&n.a<1,bolt:true,swap:c.lam>.5&&n.d<240,anchor:c.lam>.6}[c.ab])fire(c);else if(random()<.06){c.ab='';c.abT=CHARGE}}
+function botUse(c,dt){charge(c,dt*.5);if(!c.ab||c.fl||c.wr>0||random()>dt*1.1)return;const n=foes(c).map(o=>({d:hypot(o.x-c.x,o.z-c.z),a:abs(adiff(atan2(o.x-c.x,o.z-c.z),c.yaw))})).sort((p,q)=>p.d-q.d)[0];if(!n)return;if({cow:n.d<60&&n.a<.35,clap:n.d<20,cable:n.d<50,devil:n.d<80&&n.a<1,bolt:true,swap:c.lam>.8&&n.d<240,anchor:c.lam>.85}[c.ab])fire(c);else if(random()<.06){c.ab='';c.abT=CHARGE}}
 const EU=new X.Euler(),cowM=inst(MODEL.cow(),12),beamM=inst(b().box(.16,.16,1,0,0,.5,'#1d2326').done(),8);
 const ringMesh=(col,n)=>{const g=new X.RingGeometry(.8,1,40);g.rotateX(-PI/2);const m=inst(g,n,new X.MeshBasicMaterial({color:col,transparent:true,opacity:.8,depthWrite:false,side:X.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}),false);m.renderOrder=2;return m},zapM=ringMesh(0x8fd0ff,8),waveM=ringMesh(0xdff1ff,6);
 const devilM=inst((()=>{const g=new X.CylinderGeometry(3.6,.7,13,18,6,true);g.translate(0,6.5,0);return g})(),8,mat(`varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 p=vec4(position,1.);p.xz+=vec2(sin(uT*5.+p.y*.5),cos(uT*4.3+p.y*.45))*p.y*.09;p=instanceMatrix*p;vW=(modelMatrix*p).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,`uniform sampler2D tN;varying vec2 vU;varying vec3 vW;void main(){float n=texture2D(tN,vec2(vU.x*2.+uT*1.5+vU.y*.8,vU.y*.8-uT*.4)).r;gl_FragColor=vec4(air(mix(vec3(.42,.32,.21),vec3(.88,.74,.54),n)*gloom(vW.xz),vW,.8),smoothstep(.34,.62,n)*.8*smoothstep(0.,.12,vU.y)*(1.-smoothstep(.75,1.,vU.y)));}`,{tN},{transparent:true,depthWrite:false,side:X.DoubleSide}),false);devilM.renderOrder=6;
@@ -1056,7 +1066,7 @@ const sfx=(()=>{let x=null,out,wind,roar,eng,o1,o2,tyre,wf,ef,white;
 /* ============ friends ============
    On the web, friends meet in a room with a code (rooms.js). Inside Claude, anyone with the page open meets automatically. */
 const mates=new Map();let room=null,net=null,netState='',sentAt=0,podium=[],seenG=0,invite='',alone=0,lobT=0,crewKey='',matchBy=0;
-const VER=2; // bump this with every update that changes the rules, so nobody plays a different version without knowing
+const VER=3; // bump this with every update that changes the rules, so nobody plays a different version without knowing
 const num=(v,lo,hi,d=0)=>typeof v==='number'&&isFinite(v)?clamp(v,lo,hi):d;
 const racing=()=>mode==='play'||mode==='count',myName=()=>$('name').value.trim().slice(0,12),guest='Chaser '+floor(rnd(10,100)),since=m=>(performance.now()-m.at)/1000;
 function face(m,n,c){n=(typeof n==='string'&&n.trim()||'Chaser').slice(0,12);c=COLS[num(c,0,COLS.length-1)|0];if(m.rig&&n===m.name&&c===m.col)return;m.name=n;m.col=c;rig(m);m.rig.g.visible=m.rig.sh.visible=false}
@@ -1178,6 +1188,7 @@ function standings(){const L=ranks(),i=L.indexOf(P);set($('ovT'),P.bank<1?'You s
 function list(el,L){el.replaceChildren(...L.map(c=>{const li=document.createElement('li'),i=document.createElement('i'),s=document.createElement('span'),n=document.createElement('b');i.className='chip';i.style.setProperty('--c',c.col);s.textContent=c.name;n.textContent=fmt(c.bank);if(c===P)li.className='me';li.append(i,s,n);return li}))}
 const board=()=>{const L=ranks(),n=document.body.classList.contains('touch')?HT<481?3:4:8;list($('board'),L.length>n&&L.indexOf(P)>=n?[...L.slice(0,n-1),P]:L.slice(0,n))};
 let toastT=0;
+const CAN=['','It can shove you','It can roll you','It can throw you','It can pick you up','It can take you to the clouds'];
 function say(s,kind='',d=2){const e=$('toast');e.textContent=s;e.className='sign on '+kind;toastT=d}
 function menu(){mode='menu';$('menu').hidden=!!net;$('lobby').hidden=!net;$('over').hidden=$('hud').hidden=true;bots.forEach(unrig);bots=[];podium=[];(net?$('lobMe'):$('menuMe')).append($('me2'));inviteUI();
  seed=3;buildWorld(3);for(const o of objs)if(o.t==='pole'&&hypot(o.x-5,o.z+56)<16)vanish(o);P.fl=null;P.inv=0;P.col=COLS[colour];rig(P);Object.assign(P,{x:2.6,z:-40,vx:0,vy:0,vz:0,yaw:PI+.42,om:0,st:.5,p:0,r:0,ln:0,dp:0,m:0,grd:true});P.y=P.gy=H(P.x,P.z);
@@ -1185,7 +1196,7 @@ function menu(){mode='menu';$('menu').hidden=!!net;$('lobby').hidden=!net;$('ove
 function sim(dt){
  if(mode==='count'){const a=Math.ceil(cnt-.2);cnt-=dt;const c=Math.ceil(cnt-.2);if(c!==a&&c>0)sfx.beep(0);if(cnt<=.2){mode='play';sfx.beep(1);if(!store.get('best2',0))say('Drive into the rings','',3)}}
  const live=mode==='play';
- if(live){t+=dt;if(t>=ROUND)return finish();moveTornado(t);tEF=clamp((T.mph-65)/28,0,5);if(T.ef>lastEF){lastEF=T.ef;say(`It's an EF${T.ef} now`,'y',2.6);sfx.siren()}else if(T.ef<lastEF&&T.mph<EF_MPH[lastEF]-6){lastEF=T.ef;say(`It weakened to an EF${T.ef}`,'',2.6)}}
+ if(live){t+=dt;if(t>=ROUND)return finish();moveTornado(t);tEF=clamp((T.mph-65)/28,0,5);if(T.ef>lastEF){lastEF=T.ef;say(`It's an EF${T.ef} now. ${CAN[T.ef]}`,'y',2.8);sfx.siren()}else if(T.ef<lastEF&&T.mph<EF_MPH[lastEF]-6){lastEF=T.ef;say(`It weakened to an EF${T.ef}`,'',2.6)}}
  const go=live?input():IDLE;
  step(P,go,dt);for(const c of bots)step(c,live?brain(c,dt):IDLE,dt);
  bumpTrucks();
@@ -1239,7 +1250,7 @@ function readouts(dt){
  const left=max(0,ROUND-t),s=Math.ceil(left);set($('time'),`${floor(s/60)}:${String(s%60).padStart(2,'0')}`);$('time').className=s<=15?'low':'';if(s!==lastS){lastS=s;if(s<=5&&s>0&&mode==='play')sfx.beep(0)}set($('ef'),'EF'+lastEF);set($('smph'),round(T.mph)+' mph');set($('wd'),round(P.w)+' mph');set($('saved'),fmt(P.bank));
  const df=adiff(atan2(T.x-P.x,T.z-P.z),camYaw);$('arw').style.transform=`rotate(${-df}rad)`;set($('ft'),P.d>320?(P.d/1609*1).toFixed(1)+' mi':feet(max(0,round(P.d*3.28/10)*10/3.28084)));
  set($('spd'),String(round(hypot(P.vx,P.vz)*2.237)));$('mph').classList.toggle('o',P.sup);set($('bst').firstElementChild,P.sup?'Ramming speed':'Boost');for(const e of[$('bst').lastElementChild,$('tB')])e.style.setProperty('--p',round(P.boost*100)+'%');
- const show=P.m>0||P.un>0;$('rec').hidden=!show;if(show){const m=P.m||0;set($('mul'),m?'×'+m:'OK');$('mul').style.setProperty('--d',m?EFC[P.e]:'#33c48d');set($('un'),fmt(P.un));set($('hint'),m?P.lam>.62?W<561?'Nose into the wind!':'Losing grip! Nose into the wind':W<561?'Drive out to save':'Drive out of the rings to save':'Saving');$('sv').style.setProperty('--p',m?0:clamp(P.clr/1.1,0,1))}
+ const show=P.m>0||P.un>0;$('rec').hidden=!show;if(show){const m=P.m||0;set($('mul'),m?'×'+m:'OK');$('mul').style.setProperty('--d',m?EFC[P.e]:'#33c48d');set($('un'),fmt(P.un));set($('hint'),m?P.lam>.84?W<561?'Nose into the wind!':'Losing grip! Nose into the wind':W<561?'Drive out to save':'Drive out of the rings to save':'Saving');$('sv').style.setProperty('--p',m?0:clamp(P.clr/1.1,0,1))}
  $('vig').style.opacity=P.fl?.5:smooth(75,5,P.d).toFixed(2);
  set($('big'),mode==='count'?String(max(1,Math.ceil(cnt-.2))):'');
  if((toastT-=dt)<=0)$('toast').classList.remove('on');
