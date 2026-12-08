@@ -5,13 +5,13 @@
    directly (WebRTC), and fast-changing data like truck positions goes straight between them. If somebody's
    network blocks that, their data goes through the channel instead, just less often, so everyone can play.
 
-   const room = Rooms.join('KTXR', { me:{n:'Lucas', c:0}, host:true, on:{ status, members, state, event } });
+   const room = Rooms.join('KTXR', { me:{n:'Lucas', c:0, v:2}, host:true, on:{ status, members, state, event } });
      room.send(obj)          your latest state. Call it as often as you like.
-     room.emit(name, data)   a one-off everyone should get. False if you're offline.
+     room.emit(name, data)   a one-off everyone should get. Add a third argument, somebody's id, to send it to only them.
      room.update({n, c})     change what the others see about you.
      room.leave()
    on.status(s)              'connecting' 'live' 'reconnecting' 'failed' 'full'
-   on.members(list)          everyone here, you included: {id, n, c, me, host}
+   on.members(list)          everyone here, you included: {id, n, c, v, me, host}
    on.state(id, obj)         someone's latest state
    on.event(id, name, data)  someone's one-off                                                              */
 window.Rooms = (() => {
@@ -43,7 +43,8 @@ window.Rooms = (() => {
     const tally = { cast: 0, relayed: 0, direct: 0 };
     let ws = null, ref = 0, joinRef = '', pulse = '', heard = true;
     let live = false, ever = false, over = false, synced = false;
-    let tries = 0, dialT = 0, beatT = 0, trackT = 0, lastCast = 0, slow = 1;
+    let tries = 0, dialT = 0, beatT = 0, trackT = 0, lastCast = 0, slow = 1, seq = 0;
+    const seen = new Set();      // one-offs already delivered, in case they arrive both ways
 
     const tell = (what, ...a) => { try { if (on[what]) on[what](...a); } catch (e) { console.error(e); } };
     const push = (event, payload, r = String(++ref)) => {
@@ -130,12 +131,21 @@ window.Rooms = (() => {
           if (L && L.open && clock() - L.last < 900) return; // already have fresher news directly
           tally.relayed++;
           tell('state', d.f, d.d || {});
-        } else if (p.event === 'ev') tell('event', d.f, String(d.n), d.d || {});
+        } else if (p.event === 'ev') deliver(d.f, d);
       } else if (m.event === 'system' && p.status === 'error') {
         slow = Math.min(4, slow * 1.5);
       } else if (m.event === 'phx_error' || m.event === 'phx_close') {
         if (m.topic === topic) lost();
       }
+    }
+    function deliver(from, d) {
+      const q = String(d.q || '');
+      if (q) {
+        if (seen.has(q)) return;
+        seen.add(q);
+        if (seen.size > 400) seen.delete(seen.values().next().value);
+      }
+      tell('event', from, String(d.n), d.d || {});
     }
     function track() {
       clearTimeout(trackT);
@@ -147,7 +157,7 @@ window.Rooms = (() => {
       const d = (metas && metas[metas.length - 1]) || {}, fresh = !members.has(k);
       if (fresh && members.size >= MAX - 1) return;
       doubts.delete(k);
-      members.set(k, { id: k, n: typeof d.n === 'string' ? d.n.slice(0, 12) : '', c: Number.isFinite(d.c) ? d.c : 0, h: d.h ? 1 : 0, j: Number.isFinite(d.j) ? d.j : Infinity });
+      members.set(k, { id: k, n: typeof d.n === 'string' ? d.n.slice(0, 12) : '', c: Number.isFinite(d.c) ? d.c : 0, v: Number.isFinite(d.v) ? d.v : 0, h: d.h ? 1 : 0, j: Number.isFinite(d.j) ? d.j : Infinity });
       if (fresh && direct && typeof RTCPeerConnection === 'function' && id < k) offer(k, 0);
     }
     function doubt(k) { if (members.has(k) && !doubts.has(k)) doubts.set(k, clock()); }
@@ -164,10 +174,10 @@ window.Rooms = (() => {
       }
       if (gone) changed();
     }, 600);
-    const self = () => ({ id, n: me.n, c: me.c, h: host ? 1 : 0, j: born });
+    const self = () => ({ id, n: me.n, c: me.c, v: me.v || 0, h: host ? 1 : 0, j: born });
     // The host is whoever made the room. If they leave, it's whoever has been here longest.
     const line = () => [self(), ...members.values()].sort((a, b) => b.h - a.h || a.j - b.j || (a.id < b.id ? -1 : 1));
-    const list = () => line().map((m, i) => ({ id: m.id, n: m.n, c: m.c, me: m.id === id, host: i === 0 }));
+    const list = () => line().map((m, i) => ({ id: m.id, n: m.n, c: m.c, v: m.v, me: m.id === id, host: i === 0 }));
     const changed = () => tell('members', list());
 
     /* ---- direct connections ---- */
@@ -182,7 +192,8 @@ window.Rooms = (() => {
       unlink(k);
       const pc = new RTCPeerConnection({ iceServers: ICE });
       const dc = pc.createDataChannel('s', { negotiated: true, id: 7, ordered: false, maxRetransmits: 0 });
-      const L = { pc, dc, open: false, last: 0, t: 0 };
+      const rc = pc.createDataChannel('e', { negotiated: true, id: 8 });
+      const L = { pc, dc, rc, open: false, last: 0, t: 0 };
       dc.onopen = () => { L.open = true; L.last = clock(); };
       dc.onclose = () => { L.open = false; };
       dc.onmessage = e => {
@@ -191,6 +202,12 @@ window.Rooms = (() => {
         let d;
         try { d = JSON.parse(e.data); } catch (err) { return; }
         if (d && typeof d === 'object') { tally.direct++; tell('state', k, d); }
+      };
+      rc.onmessage = e => {
+        if (typeof e.data !== 'string' || e.data.length > 1500 || !members.has(k)) return;
+        let d;
+        try { d = JSON.parse(e.data); } catch (err) { return; }
+        if (d && typeof d === 'object') deliver(k, d);
       };
       links.set(k, L);
       return L;
@@ -247,10 +264,16 @@ window.Rooms = (() => {
       const hz = Math.max(0.8, Math.min(8, BUDGET / (n * n) / slow));
       if (now - lastCast >= 1000 / hz) { lastCast = now; cast('s', { d: o }); }
     }
-    function emit(name, data) {
-      if (!live) return false;
-      cast('ev', { n: name, d: data });
-      return true;
+    function emit(name, data, to) {
+      const msg = { n: name, d: data, q: id + '-' + ++seq }, s = JSON.stringify(msg);
+      let missed = false;
+      for (const k of to ? [to] : members.keys()) {
+        const L = links.get(k);
+        if (L && L.open && L.rc.readyState === 'open') { try { L.rc.send(s); continue; } catch (e) {} }
+        missed = true;
+      }
+      if (missed && live) cast('ev', to ? Object.assign({ to }, msg) : msg);
+      return live || !missed;
     }
     function update(patch) {
       Object.assign(me, patch);
