@@ -9,7 +9,7 @@ Tornadoes, trucks and bad decisions. Play solo, or make a room for up to eight p
 | Game | How it works |
 | --- | --- |
 | Chase | Film the tornado for points and drive back out to save them. Hit other trucks to steal theirs. Drop probes in the storm's path for more. |
-| Storm Ball | Car soccer in the eye of the storm. |
+| Storm Ball | Car soccer in the eye of the storm, with Rocket League's Rumble power-ups. |
 | Eyewall | Everyone's trapped in the eye, and it's closing. Three lives each. Last one left wins. |
 | Outrun | A race through the gates with an EF4 chasing you. |
 
@@ -24,25 +24,29 @@ Eleven vehicles. Each one drives differently and is good at something. Points fr
 | Key | What it does |
 | --- | --- |
 | W A S D or arrows | Drive |
-| Space or right click | Jump. Press it again in the air to flip whichever way you're holding, or to jump higher if you aren't holding anything |
-| Shift or left click | Boost. In the air, hold S to lift the nose and boost to fly |
-| E | Use your ability |
+| Space or right click | Jump. Hold it to go higher. Press it again in the air to dodge whichever way you're holding, diagonals included, or to jump again if you aren't holding anything |
+| Shift or left click | Boost. It pushes wherever the nose points, so tip the nose up with S and boost to fly |
+| W A S D in the air | Tip the nose down and up, turn left and right. Nothing levels you out: you stay at whatever angle you leave it |
+| E | Use your ability or power-up |
 | F | Drop a probe (in Chase) |
-| Q | Drift. In the air, hold it and steer to roll |
+| Q | Drift. In the air, hold it and steer to air roll |
 | C | Storm cam, or ball cam in Storm Ball |
 | H, 1 to 4 | Horn, quick chat |
 | M, N, P | Sound, music, pause |
+| Controller | Laid out like Rocket League: RT gas, LT brake, left stick steers and tips the nose, A jump, B boost, X drift and air roll, RB power-up, Y camera, LB probe, d-pad quick chat, Start pause |
+
+Like Rocket League, a dodge spins you once round and keeps you in the air while it does. Pull the other way partway through to cancel it. Touch the ball with your wheels to get your dodge back. Land on your roof and you stay there until you jump.
 
 ## Abilities
 
-One charges up every few seconds. Going fast enough to turn the speed sign orange also lets you wreck whoever you ram.
+In Chase, Eyewall and Outrun, one charges up every few seconds. Going fast enough to turn the speed sign orange also lets you wreck whoever you ram.
 
 | Ability | What it does |
 | --- | --- |
 | Cow cannon | Fires a cow |
 | Firework | Chases the closest truck ahead |
 | Thunderclap | Blasts everyone near you |
-| Tow cable | Drags the closest truck toward you. In Storm Ball, it grabs the ball |
+| Tow cable | Drags the closest truck toward you |
 | Dust devil | Chases the closest truck and throws it |
 | Lightning | Strikes whoever's ahead, after a second's warning |
 | Mud pit | Drops behind you and spins out whoever hits it |
@@ -52,6 +56,24 @@ One charges up every few seconds. Going fast enough to turn the speed sign orang
 | Jet stream | Free boost |
 | Swap places | Trades spots with the closest truck |
 | Storm anchor | Wind and hits can't move you |
+
+## Storm Ball power-ups
+
+Storm Ball uses Rocket League's Rumble set instead. You get one every 10 seconds. The timer starts again at each kickoff and after the last one wears off, and both teams get the same power-ups in the same order. The ones that need a target only work with one in range, shown by a yellow ring.
+
+| Power-up | What it does |
+| --- | --- |
+| The Boot | Kicks an opponent's truck |
+| Disruptor | An opponent boosts out of control for a few seconds |
+| Freezer | Freezes the ball where it is until somebody hits it |
+| Grappling Hook | Reels you in to the ball for a big hit |
+| Haymaker | Punches the ball away from you |
+| Magnetizer | Pulls the ball toward you |
+| Plunger | Yanks the ball back to you |
+| Power Hitter | You hit harder, and wreck any opponent you touch |
+| Spike | The ball sticks to your truck. A big enough hit knocks it loose |
+| Swapper | Trade places, and speed, with an opponent |
+| Tornado | Spins the ball and opponents up around you |
 
 ## The storm
 
@@ -64,6 +86,8 @@ Wind speeds follow the real EF scale. Each storm touches down weak, builds to it
 | EF3 | Throws it along the ground, a few feet up |
 | EF4 | Picks it up, 30 to 150 feet |
 | EF5 | Takes it up as high as 300 feet and throws it about 1,000 |
+
+Their looks follow their strength too. The weak ones are thin ropes, EF2 and EF3 are cones, and the most violent are wedges wider than they are tall, with smaller vortices whipping round the edge. The damaging core grows from about 60 feet across at EF0 to 600 feet or more at EF5.
 
 Wind hits hardest side-on. Point your nose into it, or drive along with it, and you can hold on in wind that would roll you otherwise. Heavier vehicles hold on longer.
 
