@@ -9,11 +9,23 @@ Tornadoes, trucks and bad decisions. Play solo, or make a room for up to eight p
 | Game | How it works |
 | --- | --- |
 | Chase | Film the tornado for points and drive back out to save them. Hit other trucks to steal theirs. Drop probes in the storm's path for more. |
-| Storm Ball | Car soccer in the eye of the storm, with Rocket League's Rumble power-ups. |
+| Storm Ball | Car soccer on Rocket League's physics and Rocket League's field, with its Rumble power-ups. |
 | Eyewall | Everyone's trapped in the eye, and it's closing. Three lives each. Last one left wins. |
 | Outrun | A race through the gates with an EF4 chasing you. |
 
 Whoever makes the room picks the game and the place: wheat country, desert, snow or night.
+
+## Storm Ball
+
+Storm Ball runs on Rocket League's physics, built from the real game's numbers.
+
+- **The field** is Rocket League's, line for line: the same eight-sided shape, curved walls you can drive up, a ceiling, the same goals and all 34 boost pads in the same spots. It's scaled so a truck is the size of a Rocket League car.
+- **Trucks** drive like Rocket League cars: the same top speed, supersonic, turning, powerslide, jump heights, double jumps, dodges and air control.
+- **Boost** only comes from pads. Small pads give 12 and come back after 4 seconds, big ones fill you to 100 and come back after 10. Everyone starts each kickoff with 33.
+- **The ball** bounces, rolls and spins like Rocket League's, and hits send it where Rocket League would.
+- **Kickoffs** start from Rocket League's kickoff spots after a 3-second countdown.
+- **Demos:** hit an opponent at supersonic (the speed sign turns orange) and they're wrecked. They come back at their own end a few seconds later.
+- **Ball cam** (C) keeps the ball in view, up the walls too.
 
 ## Garage
 
@@ -24,7 +36,7 @@ Eleven vehicles. Each one drives differently and is good at something. Points fr
 | Key | What it does |
 | --- | --- |
 | W A S D or arrows | Drive |
-| Space or right click | Jump. Hold it to go higher. Press it again in the air to dodge whichever way you're holding, diagonals included, or to jump again if you aren't holding anything |
+| Space or right click | Jump. Hold it to go higher. Press it again in the air to dodge whichever way you're holding, diagonals included, or to jump again if you aren't holding anything. It works on hills and ramps too |
 | Shift or left click | Boost. It pushes wherever the nose points, so tip the nose up with S and boost to fly |
 | W A S D in the air | Tip the nose down and up, turn left and right. Nothing levels you out: you stay at whatever angle you leave it |
 | E | Use your ability or power-up |
